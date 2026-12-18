@@ -266,7 +266,7 @@ module "start_scheduler" {
   name             = "start-cloudsql-job"
   description      = "Scheduler to start cloudsql instance"
   region           = var.location
-  schedule         = "0 9 * * 1-5"
+  schedule         = "7 17 * * 1-5"
   time_zone        = "Asia/Kolkata"
   attempt_deadline = "600s"
 
@@ -279,7 +279,7 @@ module "start_scheduler" {
 
   pubsub_target = {
     topic_name = module.start_topic.topic_id
-    data       = base64encode(jsonencode({ action = "start", label = "env=dev" }))
+    data       = jsonencode({ action = "start", label = "env=dev" })
   }
 
 
@@ -292,7 +292,7 @@ module "stop_scheduler" {
   name             = "stop-cloudsql-job"
   description      = "Scheduler to stop cloudsql instance"
   region           = var.location
-  schedule         = "0 17 * * 1-5"
+  schedule         = "2 17 * * 1-5"
   time_zone        = "Asia/Kolkata"
   attempt_deadline = "600s"
 
@@ -305,7 +305,7 @@ module "stop_scheduler" {
 
   pubsub_target = {
     topic_name = module.stop_topic.topic_id
-    data       = base64encode(jsonencode({ action = "stop", label = "env=dev" }))
+    data       = jsonencode({ action = "stop", label = "env=dev" })
   }
 
   depends_on = [
