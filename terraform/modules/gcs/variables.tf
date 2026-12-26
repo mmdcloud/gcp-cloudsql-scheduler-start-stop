@@ -63,13 +63,13 @@ variable "requester_pays" {
 variable "public_access_prevention" {
   description = "Prevents public access to the bucket (inherited or enforced)."
   type        = string
-  default     = "inherited"
+  default     = "enforced"
 }
 
 variable "versioning" {
   description = "Whether object versioning is enabled on the bucket."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "enable_hierarchical_namespace" {

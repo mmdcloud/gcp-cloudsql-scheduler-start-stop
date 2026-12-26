@@ -4,6 +4,10 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 8.0"
     }
+    google-beta = {
+      source  = "hashicorp/google-beta"
+      version = "~> 8.0"
+    }
     vault = {
       source  = "hashicorp/vault"
       version = "~> 4.0"
@@ -16,6 +20,11 @@ terraform {
 }
 
 provider "google" {
+  project = var.project_id
+  region  = var.location
+}
+
+provider "google-beta" {
   project = var.project_id
   region  = var.location
 }

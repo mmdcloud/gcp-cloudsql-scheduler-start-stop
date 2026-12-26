@@ -1,5 +1,12 @@
 data "google_project" "project" {}
 
+locals {
+  secret_accessors = toset(concat(
+    var.grant_default_compute_accessor ? ["serviceAccount:${data.google_project.project.number}-compute@developer.gserviceaccount.com"] : [],
+    var.additional_accessors
+  ))
+}
+
 # ---------------------------------------------------------------------------------
 # Regional Secret 
 # ---------------------------------------------------------------------------------
@@ -45,10 +52,10 @@ resource "google_secret_manager_regional_secret_version" "secret_version" {
 }
 
 resource "google_secret_manager_regional_secret_iam_member" "secret_access" {
-  count      = var.is_regional == true ? 1 : 0
+  for_each   = var.is_regional == true ? local.secret_accessors : toset([])
   secret_id  = google_secret_manager_regional_secret.secret[0].id
   role       = "roles/secretmanager.secretAccessor"
-  member     = "serviceAccount:${data.google_project.project.number}-compute@developer.gserviceaccount.com"
+  member     = each.value
   depends_on = [google_secret_manager_regional_secret.secret]
 }
 
@@ -127,9 +134,9 @@ resource "google_secret_manager_secret_version" "secret_version" {
 }
 
 resource "google_secret_manager_secret_iam_member" "secret_access" {
-  count      = var.is_regional == false ? 1 : 0
+  for_each   = var.is_regional == false ? local.secret_accessors : toset([])
   secret_id  = google_secret_manager_secret.secret[0].id
   role       = "roles/secretmanager.secretAccessor"
-  member     = "serviceAccount:${data.google_project.project.number}-compute@developer.gserviceaccount.com"
+  member     = each.value
   depends_on = [google_secret_manager_secret.secret]
 }

@@ -3,7 +3,8 @@ output "db_user" {
 }
 
 output "db_password" {
-  value = google_sql_user.db_user.password
+  value     = google_sql_user.db_user.password
+  sensitive = true
 }
 
 output "db_ip_address" {

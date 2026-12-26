@@ -91,8 +91,8 @@ output "version_enabled" {
 # IAM outputs
 # -----------------------------------------------------------------------------------------
 output "default_accessor_member" {
-  description = "The IAM member string granted roles/secretmanager.secretAccessor by default (the project's Compute Engine default service account)."
-  value       = "serviceAccount:${data.google_project.project.number}-compute@developer.gserviceaccount.com"
+  description = "The Compute Engine default service account IAM member string if grant_default_compute_accessor is enabled, otherwise null."
+  value       = var.grant_default_compute_accessor ? "serviceAccount:${data.google_project.project.number}-compute@developer.gserviceaccount.com" : null
 }
 
 # -----------------------------------------------------------------------------------------

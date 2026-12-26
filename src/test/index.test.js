@@ -130,6 +130,26 @@ describe('functions_start_instance_pubsub', () => {
       /Invalid CloudEvent \/ Pub\/Sub message/
     );
   });
+
+  it('startInstanceEvent: should reject label filter injection', async () => {
+    const sample = getSample();
+    const cloudEvent = getCloudEvent({label: 'env=dev OR name:*'});
+
+    await assert.rejects(
+      sample.registeredFunctions.startInstanceEvent(cloudEvent),
+      /GCP label format/
+    );
+  });
+
+  it('startInstanceEvent: should reject mismatched action', async () => {
+    const sample = getSample();
+    const cloudEvent = getCloudEvent({action: 'stop', label: 'env=dev'});
+
+    await assert.rejects(
+      sample.registeredFunctions.startInstanceEvent(cloudEvent),
+      /Invalid action/
+    );
+  });
 });
 
 describe('functions_stop_instance_pubsub', () => {
@@ -175,5 +195,15 @@ describe('functions_stop_instance_pubsub', () => {
     await sample.registeredFunctions.stopInstanceEvent(cloudEvent);
 
     assert.strictEqual(sample.mocks.patchStub.called, false);
+  });
+
+  it('stopInstanceEvent: should reject mismatched action', async () => {
+    const sample = getSample();
+    const cloudEvent = getCloudEvent({action: 'start', label: 'env=dev'});
+
+    await assert.rejects(
+      sample.registeredFunctions.stopInstanceEvent(cloudEvent),
+      /Invalid action/
+    );
   });
 });

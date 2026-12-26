@@ -48,19 +48,23 @@ module "vpc" {
 }
 
 module "sql_username_secret" {
-  source              = "./modules/secret-manager"
-  is_regional         = false
-  deletion_protection = false
-  secret_data         = tostring(data.vault_generic_secret.sql.data["username"])
-  secret_id           = "db-username-secret"
+  source                         = "./modules/secret-manager"
+  is_regional                    = false
+  deletion_protection            = true
+  version_destroy_ttl            = "86400s"
+  grant_default_compute_accessor = false
+  secret_data                    = tostring(data.vault_generic_secret.sql.data["username"])
+  secret_id                      = "db-username-secret"
 }
 
 module "sql_password_secret" {
-  source              = "./modules/secret-manager"
-  is_regional         = false
-  deletion_protection = false
-  secret_data         = tostring(data.vault_generic_secret.sql.data["password"])
-  secret_id           = "db-password-secret"
+  source                         = "./modules/secret-manager"
+  is_regional                    = false
+  deletion_protection            = true
+  version_destroy_ttl            = "86400s"
+  grant_default_compute_accessor = false
+  secret_data                    = tostring(data.vault_generic_secret.sql.data["password"])
+  secret_id                      = "db-password-secret"
 }
 
 module "db" {
@@ -77,7 +81,18 @@ module "db" {
   disk_autoresize             = true
   disk_autoresize_limit       = 50 # GB
   ipv4_enabled                = false
-  deletion_protection_enabled = false
+  ssl_mode                    = "ENCRYPTED_ONLY"
+  auto_upgrade_enabled        = true
+  retain_backups_on_delete    = true
+  deletion_protection_enabled = true
+  deletion_protection         = true
+
+  password_validation_policy = {
+    enable_password_policy      = true
+    min_length                  = 12
+    complexity                  = "COMPLEXITY_DEFAULT"
+    disallow_username_substring = true
+  }
 
   backup_configuration = [
     {
@@ -85,7 +100,7 @@ module "db" {
       binary_log_enabled             = true
       start_time                     = "06:00"
       location                       = var.location
-      point_in_time_recovery_enabled = false
+      point_in_time_recovery_enabled = true
       backup_retention_settings = [
         {
           retained_backups = 30
@@ -119,6 +134,10 @@ module "db" {
     {
       name  = "log_output"
       value = "FILE"
+    },
+    {
+      name  = "local_infile"
+      value = "off"
     }
   ]
 
@@ -266,7 +285,7 @@ module "start_scheduler" {
   name             = "start-cloudsql-job"
   description      = "Scheduler to start cloudsql instance"
   region           = var.location
-  schedule         = "7 17 * * 1-5"
+  schedule         = "0 7 * * 1-5"
   time_zone        = "Asia/Kolkata"
   attempt_deadline = "600s"
 
@@ -292,7 +311,7 @@ module "stop_scheduler" {
   name             = "stop-cloudsql-job"
   description      = "Scheduler to stop cloudsql instance"
   region           = var.location
-  schedule         = "2 17 * * 1-5"
+  schedule         = "0 22 * * 1-5"
   time_zone        = "Asia/Kolkata"
   attempt_deadline = "600s"
 
@@ -314,9 +333,11 @@ module "stop_scheduler" {
 }
 
 module "start_topic" {
-  source     = "./modules/pubsub"
-  project_id = var.project_id
-  topic_name = "start-instance-event"
+  source                                 = "./modules/pubsub"
+  project_id                             = var.project_id
+  topic_name                             = "start-instance-event"
+  labels                                 = var.labels
+  message_storage_policy_allowed_regions = [var.location]
 
   topic_iam = {
     members = [
@@ -329,9 +350,11 @@ module "start_topic" {
 }
 
 module "stop_topic" {
-  source     = "./modules/pubsub"
-  project_id = var.project_id
-  topic_name = "stop-instance-event"
+  source                                 = "./modules/pubsub"
+  project_id                             = var.project_id
+  topic_name                             = "stop-instance-event"
+  labels                                 = var.labels
+  message_storage_policy_allowed_regions = [var.location]
 
   topic_iam = {
     members = [
@@ -356,8 +379,21 @@ module "handler_function_bucket_code" {
       content     = ""
     }
   ]
-  force_destroy               = true # false for production
+  force_destroy               = false
   uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  versioning                  = true
+  lifecycle_rules = [
+    {
+      condition = {
+        num_newer_versions = 5
+        with_state         = "ARCHIVED"
+      }
+      action = {
+        type = "Delete"
+      }
+    }
+  ]
 }
 
 resource "google_project_iam_custom_role" "sql_start_stop" {

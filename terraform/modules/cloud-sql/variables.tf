@@ -166,7 +166,7 @@ variable "switch_transaction_logs_to_cloud_storage_enabled" {
 variable "deletion_protection" {
   description = "Top-level Terraform-managed deletion protection flag on the instance resource."
   type        = bool
-  default     = false
+  default     = true
 }
 
 ############################
@@ -553,7 +553,7 @@ variable "server_certificate_rotation_mode" {
 variable "ssl_mode" {
   description = "SSL enforcement mode for connections, e.g. ENCRYPTED_ONLY, TRUSTED_CLIENT_CERTIFICATE_REQUIRED."
   type        = string
-  default     = null
+  default     = "ENCRYPTED_ONLY"
 }
 
 variable "authorized_networks" {

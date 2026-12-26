@@ -159,8 +159,14 @@ variable "secret_data_wo_version" {
 # -----------------------------------------------------------------------------------------
 # IAM
 # -----------------------------------------------------------------------------------------
+variable "grant_default_compute_accessor" {
+  description = "Whether to grant roles/secretmanager.secretAccessor to the default Compute Engine service account. Disabled by default for least privilege."
+  type        = bool
+  default     = false
+}
+
 variable "additional_accessors" {
-  description = "Additional IAM members (e.g. \"serviceAccount:foo@project.iam.gserviceaccount.com\", \"user:jane@example.com\") to grant roles/secretmanager.secretAccessor on this secret, beyond the default Compute Engine default service account binding created by this module."
+  description = "IAM members (e.g. \"serviceAccount:foo@project.iam.gserviceaccount.com\", \"user:jane@example.com\") to grant roles/secretmanager.secretAccessor on this secret."
   type        = list(string)
   default     = []
 }
